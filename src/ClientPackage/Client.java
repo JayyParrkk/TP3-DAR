@@ -1,45 +1,38 @@
 package ClientPackage;
 
-import java.net.*;
 import java.io.*;
-import java.util.Scanner;
-import Client_server.Operation;
+import java.net.Socket;
 
-public class Client {
 
-    public static void main(String[] args) throws Exception {
+public class Client extends Thread {
+    private Socket clientSocket;   
+    private int clientNumber;      
 
-        Socket socket = new Socket("localhost", 1010);
-        System.out.println("Connecté au serveur.");
+    
+    public Client(Socket socket, int clientNumber) {
+        this.clientSocket = socket;
+        this.clientNumber = clientNumber;
+    }
 
-        Scanner s = new Scanner(System.in);
+    
+    public void run() {
+        try {
+            
+            BufferedReader reader = new BufferedReader(new InputStreamReader(clientSocket.getInputStream()));
+            PrintWriter writer = new PrintWriter(clientSocket.getOutputStream(), true);
+            writer.println("Bienvenue, vous êtes le client n°" + clientNumber);
+            System.out.println("Client n " + clientNumber + " connecté depuis " + clientSocket.getRemoteSocketAddress());
+            String message;
+            while ((message = reader.readLine()) != null) {
+                System.out.println("Client " + clientNumber + " : " + message);
+                writer.println("Message reçu : " + message);
+            }
+            reader.close();
+            writer.close();
+            clientSocket.close();
 
-        System.out.print("Premier opérande : ");
-        double op1 = s.nextDouble();
-
-        System.out.print("Opérateur (+ - * /) : ");
-        String operator = s.next();
-
-        System.out.print("Deuxième opérande : ");
-        double op2 = s.nextDouble();
-
-        // Créeationn de l'objet opération
-        Operation operation = new Operation(op1, operator, op2);
-
-        // Envoyer l'objet au serveur
-        ObjectOutputStream oos = new ObjectOutputStream(socket.getOutputStream());
-        oos.writeObject(operation);
-
-        // Recevoir le résultat du serveur
-        ObjectInputStream ois = new ObjectInputStream(socket.getInputStream());
-        Object response = ois.readObject();
-
-        System.out.println("Résultat reçu : " + response);
-
-        // Fermeture
-        ois.close();
-        oos.close();
-        socket.close();
-        s.close();
+        } catch (IOException e) {
+            System.out.println("Erreur avec le client n°" + clientNumber + " : " + e.getMessage());
+        }
     }
 }
